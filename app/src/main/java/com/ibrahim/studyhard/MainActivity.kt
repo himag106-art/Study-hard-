@@ -1,15 +1,21 @@
 package com.ibrahim.studyhard
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.AppOpsManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.provider.Settings
 import android.text.Editable
 import android.text.InputType
@@ -222,6 +228,12 @@ class MainActivity : Activity() {
         window.navigationBarColor = BG
         chosen.addAll(Store.locked(this))
 
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -263,13 +275,13 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         warn = TextView(this).apply {
-            text = "⚠ خدمة القفل مش شغالة. دوس هنا وفعّل Study Hard من إمكانية الوصول"
+            text = "⚠ لازم تفعّل صلاحيتين عشان القفل يشتغل: بيانات الاستخدام والعرض فوق التطبيقات. دوس هنا"
             textSize = 13f
             setTextColor(Color.parseColor("#FCA5A5"))
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, 0)
             visibility = View.GONE
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            setOnClickListener { askPerms() }
         }
         card.addView(status)
         card.addView(sub)
@@ -412,9 +424,8 @@ class MainActivity : Activity() {
         if (chosen.isEmpty()) { toast("اختار تطبيق واحد على الأقل"); return }
         val total = parseMinutes(durIn.text.toString())
         if (total == null) { toast("المدة مش مفهومة. اكتب مثلاً: ساعة أو 30 دقيقة"); return }
-        if (!serviceOn()) {
-            toast("فعّل Study Hard من إعدادات إمكانية الوصول")
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        if (!permsOk()) {
+            askPerms()
             return
         }
         AlertDialog.Builder(this)
@@ -441,18 +452,54 @@ class MainActivity : Activity() {
         for (n in names) arr.put(n)
         o.put("apps", arr)
         Store.addLog(this, o)
+        startBlocker()
         refresh()
     }
 
-    private fun serviceOn(): Boolean {
-        val s = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
-        return s.contains("$packageName/${BlockerService::class.java.name}") ||
-            s.contains("$packageName/.BlockerService")
+    @Suppress("DEPRECATION")
+    private fun usageOk(): Boolean {
+        val ops = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = if (Build.VERSION.SDK_INT >= 29)
+            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
+        else
+            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    private fun overlayOk(): Boolean = Settings.canDrawOverlays(this)
+
+    private fun permsOk(): Boolean = usageOk() && overlayOk()
+
+    private fun askPerms() {
+        if (!usageOk()) {
+            toast("فعّل Study Hard من «الوصول إلى بيانات الاستخدام»")
+            try {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            } catch (e: Exception) {
+                toast("افتح الإعدادات وفعّل الوصول إلى بيانات الاستخدام")
+            }
+            return
+        }
+        if (!overlayOk()) {
+            toast("فعّل «العرض فوق التطبيقات» لـ Study Hard")
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            } catch (e: Exception) {
+                toast("افتح الإعدادات وفعّل العرض فوق التطبيقات")
+            }
+        }
+    }
+
+    private fun startBlocker() {
+        try {
+            startForegroundService(Intent(this, BlockerService::class.java))
+        } catch (e: Exception) {
+        }
     }
 
     private fun refresh() {
         val left = (Store.endAt(this) - System.currentTimeMillis()) / 1000
-        warn.visibility = if (serviceOn()) View.GONE else View.VISIBLE
+        warn.visibility = if (permsOk()) View.GONE else View.VISIBLE
         if (left > 0) {
             status.text = "%02d:%02d:%02d".format(left / 3600, (left % 3600) / 60, left % 60)
             sub.text = "مذاكرة شغالة. مفيش إنهاء قبل الوقت. اجتهد!"
@@ -470,6 +517,12 @@ class MainActivity : Activity() {
     }
 
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
-    override fun onResume() { super.onResume(); h.post(tick) }
+
+    override fun onResume() {
+        super.onResume()
+        if (Store.active(this) && permsOk()) startBlocker()
+        h.post(tick)
+    }
+
     override fun onPause() { super.onPause(); h.removeCallbacks(tick) }
 }
