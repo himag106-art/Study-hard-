@@ -365,7 +365,7 @@ class MainActivity : Activity() {
         }
         col.addView(about, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
         col.addView(
-            badge("TikTok  •  @egtahed.2027", Color.parseColor("#111111"), "https://www.tiktok.com/@egtahed.2027"),
+            badge("TikTok  •  @egtahid.2027", Color.parseColor("#111111"), "https://www.tiktok.com/@egtahid.2027"),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
         )
         col.addView(
