@@ -5,7 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.AppOpsManager
 import android.content.Context
-import android.content.Intent
+import android..Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -365,11 +365,11 @@ class MainActivity : Activity() {
         }
         col.addView(about, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
         col.addView(
-            badge("TikTok  •  @egtahed.2027", Color.parseColor("#111111"), "https://www.tiktok.com/@egtahed.2027"),
+            badge("TikTok  •  @egtahed.2027", Color.parseColor("#111111"), "https://www.tiktok.com/@egtahed.2027"),"),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
         )
         col.addView(
-            badge("Instagram  •  @egtahed.2027", Color.parseColor("#C13584"), "https://www.instagram.com/egtahed.2027/"),
+            badge("Instagram  •  @egtahed.2027", Color.parseColor("#C13584"), "https://www.instagram.com/egtahed.2027/"),"),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
         )
         col.addView(View(this), LinearLayout.LayoutParams(-1, dp(20)))
