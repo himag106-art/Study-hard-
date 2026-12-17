@@ -365,11 +365,11 @@ class MainActivity : Activity() {
         }
         col.addView(about, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
         col.addView(
-            badge("TikTok  •  @ibrahimgamal999", Color.parseColor("#111111"), "https://www.tiktok.com/@ibrahimgamal999"),
+            badge("TikTok  •  @egtahed.2027", Color.parseColor("#111111"), "https://www.tiktok.com/@egtahed.2027"),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
         )
         col.addView(
-            badge("Instagram  •  @hima_gamal20117", Color.parseColor("#C13584"), "https://www.instagram.com/hima_gamal20117"),
+            badge("Instagram  •  @egtahed.2027", Color.parseColor("#C13584"), "https://www.instagram.com/egtahed.2027/"),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
         )
         col.addView(View(this), LinearLayout.LayoutParams(-1, dp(20)))
