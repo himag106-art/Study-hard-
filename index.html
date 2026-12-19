@@ -28,10 +28,21 @@ footer{text-align:center;color:#94a3b8;font-size:16px;font-weight:bold;padding:1
 <p class="tag">اقفل التطبيقات اللي بتشتتك<br>وركّز في مذاكرتك</p>
 <a class="btn" href="study-hard.apk" download>⬇ تحميل التطبيق</a>
 <p class="note">للأندرويد فقط • مجاني</p>
+<p class="note" id="dl"></p>
 <div class="card"><h3>🔒 قفل حقيقي</h3><p>اختار التطبيقات اللي عاوز تقفلها، وهتفضل مقفولة.</p></div>
 <div class="card"><h3>⏱ إنت اللي بتحدد الوقت</h3><p>مش هتتفتح التطبيقات غير لما الوقت يخلص.</p></div>
 <div class="card"><h3>🎯 تركيز من غير تشتيت</h3><p>من غير سوشيال ميديا ولا ألعاب وإنت بتذاكر.</p></div>
 </div>
 <footer>اجتهد 2027</footer>
+<script>
+fetch("https://api.github.com/repos/himag106-art/Study-hard-/releases?per_page=100")
+.then(function(r){return r.json()})
+.then(function(a){
+var n=0;
+a.forEach(function(r){r.assets.forEach(function(s){n+=s.download_count})});
+if(n>=50){document.getElementById("dl").textContent="عدد التحميلات: "+n;}
+})
+.catch(function(){});
+</script>
 </body>
 </html>
