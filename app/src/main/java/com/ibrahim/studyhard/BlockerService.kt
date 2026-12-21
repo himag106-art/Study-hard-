@@ -1,8 +1,10 @@
 package com.ibrahim.studyhard
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -17,10 +19,16 @@ import android.os.Looper
 class BlockerService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var lastCheck = 0L
+    private var beat = 0
+    private var armed = false
 
     private val tick = object : Runnable {
         override fun run() {
             try { check() } catch (ex: Exception) {}
+            try {
+                if (beat % 40 == 0 && Store.active(this@BlockerService)) arm(60000L)
+            } catch (ex: Exception) {}
+            beat++
             handler.postDelayed(this, 700)
         }
     }
@@ -44,9 +52,35 @@ class BlockerService : Service() {
         handler.post(tick)
     }
 
+    private fun pending(): PendingIntent {
+        val i = Intent(this, BlockerService::class.java)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getForegroundService(this, 7, i, flags)
+    }
+
+    private fun arm(delayMs: Long) {
+        try {
+            val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delayMs, pending())
+            armed = true
+        } catch (ex: Exception) {}
+    }
+
+    private fun disarm() {
+        try {
+            val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.cancel(pending())
+        } catch (ex: Exception) {}
+        armed = false
+    }
+
     @Suppress("DEPRECATION")
     private fun check() {
-        if (!Store.active(this)) { lastCheck = 0L; return }
+        if (!Store.active(this)) {
+            lastCheck = 0L
+            if (armed) disarm()
+            return
+        }
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
         val from = if (lastCheck == 0L) now - 3000 else lastCheck
@@ -66,6 +100,13 @@ class BlockerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        try {
+            if (Store.active(this)) arm(1000L)
+        } catch (ex: Exception) {}
+        super.onTaskRemoved(rootIntent)
+    }
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
