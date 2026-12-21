@@ -275,7 +275,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         warn = TextView(this).apply {
-            text = "⚠ لازم تفعّل 3 صلاحيات عشان القفل يشتغل: بيانات الاستخدام، والعرض فوق التطبيقات، وإمكانية الوصول. دوس هنا"
+            text = "⚠ لازم تفعّل صلاحيتين عشان القفل يشتغل: بيانات الاستخدام والعرض فوق التطبيقات. دوس هنا"
             textSize = 13f
             setTextColor(Color.parseColor("#FCA5A5"))
             gravity = Gravity.CENTER
@@ -468,14 +468,7 @@ class MainActivity : Activity() {
 
     private fun overlayOk(): Boolean = Settings.canDrawOverlays(this)
 
-    private fun accessOk(): Boolean {
-        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val full = packageName + "/" + BlockAccessibilityService::class.java.name
-        val short = packageName + "/.BlockAccessibilityService"
-        return enabled.split(':').any { it.equals(full, true) || it.equals(short, true) }
-    }
-
-    private fun permsOk(): Boolean = usageOk() && overlayOk() && accessOk()
+    private fun permsOk(): Boolean = usageOk() && overlayOk()
 
     private fun askPerms() {
         if (!usageOk()) {
@@ -493,15 +486,6 @@ class MainActivity : Activity() {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             } catch (e: Exception) {
                 toast("افتح الإعدادات وفعّل العرض فوق التطبيقات")
-            }
-            return
-        }
-        if (!accessOk()) {
-            toast("فعّل «Study Hard» من خدمات إمكانية الوصول")
-            try {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (e: Exception) {
-                toast("افتح الإعدادات وفعّل خدمة إمكانية الوصول")
             }
         }
     }
