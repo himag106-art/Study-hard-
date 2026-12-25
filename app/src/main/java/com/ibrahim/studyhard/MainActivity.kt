@@ -453,7 +453,18 @@ class MainActivity : Activity() {
         o.put("apps", arr)
         Store.addLog(this, o)
         startBlocker()
+        askBattery()
         refresh()
+    }
+
+    private fun askBattery() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            }
+        } catch (e: Exception) {
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -520,7 +531,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (Store.active(this) && permsOk()) startBlocker()
+        if (permsOk()) startBlocker()
         h.post(tick)
     }
 
